@@ -36,7 +36,7 @@ from winrt.windows.storage.streams import DataReader
 
 # ---------------------------------------------------------------- configuración
 OFFSET_X = 12            # distancia desde el borde izquierdo de la barra
-WIDGET_WIDTH = 260       # ancho fijo del widget
+MAX_TEXT_WIDTH = 180     # ancho máximo del título/artista antes de recortar con "…"
 SOLO_SPOTIFY = True      # False = muestra cualquier reproductor (navegador, etc.)
 POLL_SECONDS = 0.5       # cada cuánto se consulta el estado de reproducción
 N_BARS = 9               # barras altas de la onda
@@ -243,9 +243,12 @@ class NowPlayingWidget(QWidget):
     def relayout(self):
         h = self.taskbar_height()
         self.thumb = h - 16
+        tw = max(QFontMetrics(self.f_title).horizontalAdvance(self.title),
+                 QFontMetrics(self.f_artist).horizontalAdvance(self.artist))
+        self.text_w = min(tw, MAX_TEXT_WIDTH)
         self.wave_w = (N_DOTS * 2 + N_BARS) * 5
-        self.text_w = WIDGET_WIDTH - (8 + self.thumb + 10 + 16 + self.wave_w + 10)
-        self.setGeometry(OFFSET_X, 0, WIDGET_WIDTH, h)   # coordenadas relativas a la barra
+        w = 8 + self.thumb + 10 + self.text_w + 16 + self.wave_w + 10
+        self.setGeometry(OFFSET_X, 0, w, h)   # coordenadas relativas a la barra
         self.update()
 
     # ---------- señales del SMTC
