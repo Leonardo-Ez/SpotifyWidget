@@ -36,7 +36,8 @@ from winrt.windows.storage.streams import DataReader
 
 # ---------------------------------------------------------------- configuración
 OFFSET_X = 12            # distancia desde el borde izquierdo de la barra
-MIN_WIDGET_WIDTH = 270   # ancho mínimo del widget; de ahí para arriba crece con el texto
+MIN_WIDGET_WIDTH = 270   # ancho mínimo del widget
+MAX_WIDGET_WIDTH = 300   # ancho máximo; entre medio crece con el texto, y luego se recorta
 SOLO_SPOTIFY = True      # False = muestra cualquier reproductor (navegador, etc.)
 POLL_SECONDS = 0.5       # cada cuánto se consulta el estado de reproducción
 N_BARS = 9               # barras altas de la onda
@@ -246,11 +247,13 @@ class NowPlayingWidget(QWidget):
         # +6 de margen: elidedText recorta con "…" incluso si el ancho dado
         # es justo el "advance" del texto, porque compara contra el ancho real
         # de renderizado (algo mayor por los bordes de las letras)
-        self.text_w = max(QFontMetrics(self.f_title, self).horizontalAdvance(self.title),
-                          QFontMetrics(self.f_artist, self).horizontalAdvance(self.artist)) + 6
+        tw = max(QFontMetrics(self.f_title, self).horizontalAdvance(self.title),
+                 QFontMetrics(self.f_artist, self).horizontalAdvance(self.artist)) + 6
         self.wave_w = (N_DOTS * 2 + N_BARS) * 5
-        w = 8 + self.thumb + 10 + self.text_w + 16 + self.wave_w + 10
-        w = max(w, MIN_WIDGET_WIDTH)
+        base = 8 + self.thumb + 10 + 16 + self.wave_w + 10   # todo menos el texto
+        max_text_w = MAX_WIDGET_WIDTH - base
+        self.text_w = min(tw, max_text_w)
+        w = max(base + self.text_w, MIN_WIDGET_WIDTH)
         self.setGeometry(OFFSET_X, 0, w, h)   # coordenadas relativas a la barra
         self.update()
 
