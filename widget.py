@@ -36,7 +36,7 @@ from winrt.windows.storage.streams import DataReader
 
 # ---------------------------------------------------------------- configuración
 OFFSET_X = 12            # distancia desde el borde izquierdo de la barra
-MAX_TEXT_WIDTH = 180     # ancho máximo del título/artista antes de recortar con "…"
+MIN_WIDGET_WIDTH = 270   # ancho mínimo del widget; de ahí para arriba crece con el texto
 SOLO_SPOTIFY = True      # False = muestra cualquier reproductor (navegador, etc.)
 POLL_SECONDS = 0.5       # cada cuánto se consulta el estado de reproducción
 N_BARS = 9               # barras altas de la onda
@@ -243,11 +243,14 @@ class NowPlayingWidget(QWidget):
     def relayout(self):
         h = self.taskbar_height()
         self.thumb = h - 16
-        tw = max(QFontMetrics(self.f_title).horizontalAdvance(self.title),
-                 QFontMetrics(self.f_artist).horizontalAdvance(self.artist))
-        self.text_w = min(tw, MAX_TEXT_WIDTH)
+        # +6 de margen: elidedText recorta con "…" incluso si el ancho dado
+        # es justo el "advance" del texto, porque compara contra el ancho real
+        # de renderizado (algo mayor por los bordes de las letras)
+        self.text_w = max(QFontMetrics(self.f_title, self).horizontalAdvance(self.title),
+                          QFontMetrics(self.f_artist, self).horizontalAdvance(self.artist)) + 6
         self.wave_w = (N_DOTS * 2 + N_BARS) * 5
         w = 8 + self.thumb + 10 + self.text_w + 16 + self.wave_w + 10
+        w = max(w, MIN_WIDGET_WIDTH)
         self.setGeometry(OFFSET_X, 0, w, h)   # coordenadas relativas a la barra
         self.update()
 
@@ -314,7 +317,7 @@ class NowPlayingWidget(QWidget):
 
         # texto
         x = tx + self.thumb + 10
-        fm_t, fm_a = QFontMetrics(self.f_title), QFontMetrics(self.f_artist)
+        fm_t, fm_a = QFontMetrics(self.f_title, self), QFontMetrics(self.f_artist, self)
         total = fm_t.height() + fm_a.height() - 2
         y = (h - total) / 2
         p.setFont(self.f_title)
